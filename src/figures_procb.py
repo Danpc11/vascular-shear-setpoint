@@ -63,9 +63,9 @@ def figure1(out, tsv):
             y = m.loc[N]; ax.plot(y.index, y.values, ls, marker=mk, ms=2.5, lw=1, color=c, label=lab if N == 400 else None)
     bs = sorted(T.b.unique()); ax.set_xticks(bs); ax.set_xticklabels(['1/4', '1/2', '\n2/3', '3/4', '1'][:len(bs)])
     ax.set_yscale('log'); ax.set_xlabel('maintenance exponent b'); ax.set_ylabel('excess dissipation (%)'); tag(ax, 'b')
-    h, l = ax.get_legend_handles_labels()
-    h += [Line2D([], [], color='k', ls='-', marker='o', ms=2.5, lw=1), Line2D([], [], color='k', ls='--', marker='s', ms=2.5, lw=1)]; l += ['N = 400', 'N = 700']
-    leg_b = (h, l)
+    leg_b = ax.get_legend_handles_labels()
+    ax.legend([Line2D([], [], color='k', ls='-', marker='o', ms=2.5, lw=1), Line2D([], [], color='k', ls='--', marker='s', ms=2.5, lw=1)],
+              ['N = 400', 'N = 700'], frameon=False, fontsize=6.5, loc='upper right', handlelength=2.4)
     # c: two rest points of the same rule on one candidate graph
     P, E, L = make_graph(400, 3)
     n1 = Net(P, E, L, 0.75); a1, l1 = dense(n1, 0.1, np.random.default_rng(5))
@@ -74,7 +74,7 @@ def figure1(out, tsv):
     ax = fig.add_subplot(gs[1, 0]); draw_tree(ax, P, E, a1, np.exp(l1), a1 & ~a2); tag(ax, 'c'); ax.set_title(rf'dense plexus ($\tilde{{D}}$ = {d1 / d2:.2f})', fontsize=8)
     ax = fig.add_subplot(gs[1, 1]); draw_tree(ax, P, E, a2, np.exp(l2), a2 & ~a1); ax.set_title(r'staged growth ($\tilde{D}$ = 1)', fontsize=8)
     lx = fig.add_subplot(gs[1, 2]); lx.axis('off')
-    lb = lx.legend(*leg_b, frameon=False, fontsize=6.5, loc='upper left', bbox_to_anchor=(0.0, 1.12), title='panel b', title_fontsize=6.5, handlelength=2.4); lb._legend_box.align = 'left'; lx.add_artist(lb)
+    lb = lx.legend(*leg_b, frameon=False, fontsize=6.5, loc='upper left', bbox_to_anchor=(0.0, 1.0), title='panel b', title_fontsize=6.5, handlelength=2.4); lb._legend_box.align = 'left'; lx.add_artist(lb)
     lx.legend([Line2D([], [], color='k', lw=2.5), Line2D([], [], color=CS, lw=2.5), Line2D([], [], color='k', lw=0.6), Line2D([], [], color='k', lw=4)],
               ['present in both trees', 'absent from the other tree', 'narrow vessel', 'wide vessel'], frameon=False, fontsize=6.5, loc='lower left', bbox_to_anchor=(0.0, 0.0), title='panel c', title_fontsize=6.5)._legend_box.align = 'left'
     save(fig, out, 'Figure1'); return d1 / d2, int((a1 & ~a2).sum())
