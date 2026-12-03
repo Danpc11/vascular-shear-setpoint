@@ -37,7 +37,7 @@ python3 src/collect.py --out /tmp/smoke
 ## Full campaign
 
 ```bash
-python3 src/run_campaign.py --procs 16 --out results
+python3 src/run_campaign.py --procs 16 --n-sinks 400 700 --out results   # the campaign of table S1
 python3 src/make_figures.py --out results
 ```
 
@@ -51,7 +51,7 @@ python3 src/make_figures.py --out results
 --threads 1                  BLAS threads inside each process; total load is procs x threads
 --clip 0.02                  integration step cap; 0.15 is not converged, see check C14
 --domain-seeds 3 4 5         independent domains
---n-sinks 600                sinks per domain
+--n-sinks 600                sinks per domain (table S1 uses --n-sinks 400 700)
 --starts 8                   random-start runs per (b, domain)
 --growth-stages 3 6 12 24    peripheral growth
 --isotropic-stages 6 12      isotropic growth
@@ -108,8 +108,15 @@ unless `--same-substrate SEED` is given, in the random sink positions. `--mode` 
 `staged` (12 outward stages with regrowth of pruned connections) or `staged_noregrow`.
 Replica files are rewritten after each replica, so an interrupted run resumes. `window`
 reconstructs the supply tree inside the annulus 0.11–0.30 of the domain radius, which mimics a
-disc-centred fundus photograph, and reports the load-distribution exponent τ, the Hack exponent
+disc-centred fundus photograph, and reports the pooled load exponent γ, the Hack exponent
 and the width–load slope.
+
+## Load exponent
+
+`ensembles.load_exponent` defines γ for every table and figure: the negative least-squares slope of
+log P(load ≥ k) against log k at every integer load k from 2 to N/20 inclusive (2 to 40 at N = 800).
+The fitting window therefore scales with network size. `ensembles.py summary` recomputes γ from the
+stored loads, so ensemble files written by earlier versions follow the same definition.
 
 ## Bilateral retinal analysis
 
@@ -184,11 +191,13 @@ python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl
 python3 src/retina_bilateral.py ceiling --eyes results/eyes.pkl --images data/ImagesWithContours
 for s in 11 12 13; do python3 src/retina_bilateral.py sensitivity --eyes results/eyes.pkl --seed $s --out results/sens_seed$s.pkl; done
 python3 src/retina_bilateral.py ceiling --eyes results/eyes.pkl --images data/ImagesWithContours --n 20 --out results/ceiling20.json
+python3 src/retina_bilateral.py similarity --eyes results/eyes.pkl --overlap results/overlap.pkl --out results/similarity.json
 python3 src/retina_bilateral.py robustness --eyes results/eyes.pkl --sens results/sens_seed1{1,2,3}.pkl \
         --ceiling results/ceiling20.json --out results/robustness.json
 python3 src/retina_bilateral.py trees --eyes results/eyes.pkl --gap 0.15 --model-json results/model_window.json
 python3 src/mesentery_shear.py
 # figures (summary.tsv is electronic supplementary material, table S1)
+cp ESM_TableS1_campaign_summary.tsv results/summary.tsv   # or results/summary.tsv from the full campaign
 python3 src/figures_procb.py --summary-tsv results/summary.tsv --out results/figures   # Figures 1–4 and S1–S3
 ```
 

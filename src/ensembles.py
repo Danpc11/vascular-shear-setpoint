@@ -81,11 +81,18 @@ def cmd_fate(a):
     print(f'{fn}: {len(res["S"])}/{a.reps} replicas')
 
 # ----------------------------------------------------------------------------- independent substrates
+def load_exponent(load, N, lo=2, frac=1 / 20):
+    """Effective load exponent: negative least-squares slope of the log complementary cumulative
+    distribution of downstream load, evaluated at every integer load from lo to N*frac inclusive.
+    The same definition is used in Table 2, Figure 3b and electronic supplementary figure S3."""
+    kk = np.round(load).astype(int); x = np.arange(lo, int(round(N * frac)) + 1)
+    cc = np.array([np.mean(kk >= v) for v in x])
+    return float(-np.polyfit(np.log(x), np.log(cc), 1)[0])
+
 def tree_stats(P, E, L, b, alive, lr, N):
     net = Net(P, E, L, b); r = np.exp(lr); f, _, _, phi = net.solve(r, alive)
     idx = np.nonzero(alive)[0]; k = np.abs(f[idx]); kk = np.round(k).astype(int)
-    x = np.arange(2, N // 20); cc = np.array([np.mean(kk >= v) for v in x])
-    gamma = -np.polyfit(np.log(x), np.log(cc), 1)[0]
+    gamma = load_exponent(k, N)
     up = np.where(phi[E[idx, 0]] > phi[E[idx, 1]], E[idx, 0], E[idx, 1]); dn = np.where(phi[E[idx, 0]] > phi[E[idx, 1]], E[idx, 1], E[idx, 0])
     out = {}
     for u, d, l in zip(up, dn, L[idx]): out.setdefault(u, []).append((d, l))
@@ -158,7 +165,7 @@ def cmd_summary(a):
         print(f'  {name}: always={always} contingent={c:.2f} CV={D.std()/D.mean():.3f} AUC0={aucs[0]} AUC200={aucs[200]}')
     print('== Table 2 (independent substrates, N = 800)')
     for name, r in L_('indep_*_ind.pkl').items():
-        g = [v['gamma'] for v in r.values()]; h = [v['hack'] for v in r.values()]
+        N = int(name.split('_N')[1].split('_')[0]); g = [load_exponent(v['load'], N) for v in r.values()]; h = [v['hack'] for v in r.values()]
         out[name] = dict(n=len(g), gamma=[float(np.mean(g)), float(np.std(g))], hack=[float(np.mean(h)), float(np.std(h))])
         print(f'  {name}: n={len(g)} gamma={np.mean(g):.3f}±{np.std(g):.3f} hack={np.mean(h):.3f}±{np.std(h):.3f}')
     s = np.sqrt(np.pi / 800)
@@ -173,7 +180,7 @@ def cmd_summary(a):
 
 def cmd_scaling(a):
     """Replica-to-replica fluctuations of tree statistics against network size (independent substrates).
-    gamma is refitted on a fixed load range [2, 10] so that sizes are comparable."""
+    gamma is fitted from 2 to N/20 sinks (load_exponent), so the fitted range scales with network size."""
     out = {}
     for mode in ('dense', 'staged'):
         for N in (200, 400, 800, 1600):
@@ -181,13 +188,12 @@ def cmd_scaling(a):
             if not os.path.exists(fn): continue
             r = list(pickle.load(open(fn, 'rb')).values()); g = []
             for v in r:
-                kk = np.round(v['load']).astype(int); x = np.arange(2, 11); cc = np.array([np.mean(kk >= q) for q in x])
-                g.append(-np.polyfit(np.log(x), np.log(cc), 1)[0])
+                g.append(load_exponent(v['load'], N))
             g = np.array(g); h = np.array([v['hack'] for v in r]); D = np.array([v['Dt'] for v in r])
             out[f'{mode}_N{N}'] = dict(n=len(r), gamma=[float(g.mean()), float(g.std())], hack=[float(h.mean()), float(h.std())],
                                       cv_gamma=float(g.std() / g.mean()), cv_hack=float(h.std() / h.mean()), cv_D=float(D.std() / D.mean()))
             o = out[f'{mode}_N{N}']
-            print(f"{mode:6s} N={N:5d} n={len(r)} gamma[2,10]={g.mean():.3f}±{g.std():.3f} (CV {o['cv_gamma']:.3f}) hack={h.mean():.3f}±{h.std():.3f} (CV {o['cv_hack']:.3f}) CV(D)={o['cv_D']:.3f}")
+            print(f"{mode:6s} N={N:5d} n={len(r)} gamma[2,N/20]={g.mean():.3f}±{g.std():.3f} (CV {o['cv_gamma']:.3f}) hack={h.mean():.3f}±{h.std():.3f} (CV {o['cv_hack']:.3f}) CV(D)={o['cv_D']:.3f}")
     for mode in ('dense', 'staged'):
         Ns = [N for N in (200, 400, 800, 1600) if f'{mode}_N{N}' in out]
         for q in ('cv_gamma', 'cv_hack', 'cv_D'):
