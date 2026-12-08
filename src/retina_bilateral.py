@@ -30,6 +30,8 @@ R1, R2, TOL, WT = 1.3, 3.6, 0.06, 0.09
 OFF = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 
 def load(path):
+    """Load segmented eyes and keep pairs in which both eyes reach half the median vessel length per unit
+    area in the analysis annulus (median over all eyes): 137 of the 163 healthy pairs."""
     db = pickle.load(open(path, 'rb'))
     L = np.array([db[k]['m']['len'] for k in db]); thr = 0.5 * np.median(L)
     ids = sorted({k[:3] for k in db})
@@ -93,20 +95,31 @@ def resid(v, X):
     b, *_ = np.linalg.lstsq(X1[m], v[m], rcond=None); r = np.full(len(v), np.nan); r[m] = v[m] - X1[m] @ b; return r
 
 def cmd_metrics(a):
+    """Left-right Spearman correlations of the six network statistics of table 4: raw, adjusted for image
+    quality (contrast, segmentation noise) and fully adjusted (also axial length, age, disc radius)."""
     db, ok = load(a.eyes)
+    for e in ('OD', 'OS'):
+        for i in ok:
+            n, w3 = crossings(db[i + e]); db[i + e]['m']['n2.5'] = n; db[i + e]['m']['w3_2.5'] = w3
     def cov(e, full):
         X = [np.array([db[i + e][q] for i in ok], float) for q in ('contrast', 'qnoise')]
         if full: X += [np.array([db[i + e].get(q, np.nan) for i in ok], float) for q in ('axial', 'age', 'rd')]
         return X
-    print(f"{'metric':8s} {'rho_raw':>8s} {'rho_quality':>12s} {'rho_full':>9s} {'p_full':>8s} {'intra/inter':>12s}")
-    for k in ('dens', 'len', 'branch', 'wmean'):
+    labels = {'branch': 'branch points per area', 'len': 'vessel length per area', 'n2.5': 'vessels crossing 2.5 disc radii',
+              'wmean': 'mean calibre', 'dens': 'vessel area fraction', 'w3_2.5': 'Murray-type capacity'}
+    table = {}
+    print(f"n = {len(ok)} pairs")
+    print(f"{'metric':33s} {'rho_raw':>8s} {'rho_quality':>12s} {'rho_full':>9s} {'p_full':>8s} {'intra/inter':>12s}")
+    for k in labels:
         x = np.array([db[i + 'OD']['m'][k] for i in ok], float); y = np.array([db[i + 'OS']['m'][k] for i in ok], float)
         lx, ly = np.log(x + 1e-9), np.log(y + 1e-9)
         r0 = spearmanr(x, y)[0]
         rq = spearmanr(resid(lx, cov('OD', False)), resid(ly, cov('OS', False)), nan_policy='omit')[0]
         rf, pf = spearmanr(resid(lx, cov('OD', True)), resid(ly, cov('OS', True)), nan_policy='omit')
         intra = np.mean(np.abs(x - y)); inter = np.mean(np.abs(x[:, None] - y[None, :])[~np.eye(len(x), dtype=bool)])
-        print(f'{k:8s} {r0:+8.2f} {rq:+12.2f} {rf:+9.2f} {pf:8.1e} {intra / inter:12.2f}')
+        print(f'{labels[k]:33s} {r0:+8.2f} {rq:+12.2f} {rf:+9.2f} {pf:8.1e} {intra / inter:12.2f}')
+        table[labels[k]] = dict(raw=float(r0), quality=float(rq), full=float(rf), p_full=float(pf), n=len(ok))
+    if a.out: json.dump(table, open(a.out, 'w'), indent=1)
 
 # ----------------------------------------------------------------------------- rooted trees
 def build_tree(o, gap, cls=None, rin=1.45, rout=R2):
@@ -375,7 +388,7 @@ def cmd_robustness(a):
 def main():
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
     o = sub.add_parser('overlap'); o.add_argument('--eyes', required=True); o.add_argument('--out', default='overlap.pkl'); o.add_argument('--others', type=int, default=10)
-    m = sub.add_parser('metrics'); m.add_argument('--eyes', required=True)
+    m = sub.add_parser('metrics'); m.add_argument('--eyes', required=True); m.add_argument('--out', default=None)
     s_ = sub.add_parser('similarity'); s_.add_argument('--eyes', required=True); s_.add_argument('--overlap', required=True); s_.add_argument('--ceiling', type=float, default=0.85); s_.add_argument('--out', default='similarity.json')
     c_ = sub.add_parser('ceiling'); c_.add_argument('--eyes', required=True); c_.add_argument('--images', required=True); c_.add_argument('--n', type=int, default=5); c_.add_argument('--out', default=None)
     v_ = sub.add_parser('sensitivity'); v_.add_argument('--eyes', required=True); v_.add_argument('--seed', type=int, default=1); v_.add_argument('--others', type=int, default=10); v_.add_argument('--budget', type=float, default=1e9); v_.add_argument('--out', required=True)

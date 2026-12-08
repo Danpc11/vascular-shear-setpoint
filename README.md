@@ -129,11 +129,14 @@ python3 src/retina_segment.py --images data/ImagesWithContours --contours data/C
         --clinical-od data/patient_data_od.xlsx --clinical-os data/patient_data_os.xlsx \
         --out results/eyes.pkl
 python3 src/retina_bilateral.py overlap --eyes results/eyes.pkl --out results/overlap.pkl
-python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl
+python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl --out results/table4.json   # table 4, six statistics
 python3 src/retina_bilateral.py trees   --eyes results/eyes.pkl --gap 0.15 --model-json results/model_window.json
 ```
 
-Only individuals labelled healthy in both eyes are used. The optic disc is the average of the two
+Only individuals labelled healthy in both eyes are used (163 pairs). A pair enters the analysis when
+both eyes reach half the median vessel length per unit area in the analysis annulus (1.3–3.6 disc
+radii), computed over all eyes; this leaves 137 pairs. Unrelated controls come from three independent
+draws of ten (`sensitivity --seed 11/12/13`), so the same person can appear in more than one draw. The optic disc is the average of the two
 experts' disc polygons; the built-in vessel segmentation is a black top-hat with hysteresis
 thresholding at 0.35 of full resolution. External masks (for example from AutoMorph) can replace
 it with `--vessel-glob` and, for arteries and veins, `--av-glob` (red-dominant pixels are read as
@@ -187,7 +190,7 @@ python3 src/replicas.py window --trees results/W_dense_b0.75.pkl results/W_stage
 python3 src/retina_segment.py --images data/ImagesWithContours --contours data/Contours \
         --clinical-od data/patient_data_od.xlsx --clinical-os data/patient_data_os.xlsx --out results/eyes.pkl
 python3 src/retina_bilateral.py overlap --eyes results/eyes.pkl --out results/overlap.pkl
-python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl
+python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl --out results/table4.json   # table 4, six statistics
 python3 src/retina_bilateral.py ceiling --eyes results/eyes.pkl --images data/ImagesWithContours
 for s in 11 12 13; do python3 src/retina_bilateral.py sensitivity --eyes results/eyes.pkl --seed $s --out results/sens_seed$s.pkl; done
 python3 src/retina_bilateral.py ceiling --eyes results/eyes.pkl --images data/ImagesWithContours --n 20 --out results/ceiling20.json
