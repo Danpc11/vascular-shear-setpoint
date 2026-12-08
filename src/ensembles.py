@@ -1,14 +1,14 @@
 """
-ensembles.py — Replica ensembles behind Tables 1–2 and Figures 2–3 of the manuscript.
+ensembles.py — Replica ensembles behind Figures 2–3 and electronic supplementary tables S3–S4 of the manuscript.
 
 All replicas use the model in replicas.py. Every run is seeded deterministically from its
 parameters, and output files are rewritten after each replica so that interrupted runs resume.
 
 Subcommands
-  shared       replicas on one graph that differ only in initial-radius noise (Table 1, Fig. 2a–c)
+  shared       replicas on one graph that differ only in initial-radius noise (table S3, Fig. 2a–c)
   fate         dense-plexus replicas with snapshots of local signals; AUC for final survival (Fig. 2d)
   independent  replicas on independent substrates (graph seed = replica seed) with tree statistics
-               and sampled point clouds for spatial overlap (Table 2, Fig. 3)
+               and sampled point clouds for spatial overlap (table S4, Fig. 3)
   summary      print every number used in the manuscript from the files above and write a JSON
 
 Usage
@@ -84,7 +84,7 @@ def cmd_fate(a):
 def load_exponent(load, N, lo=2, frac=1 / 20):
     """Effective load exponent: negative least-squares slope of the log complementary cumulative
     distribution of downstream load, evaluated at every integer load from lo to N*frac inclusive.
-    The same definition is used in Table 2, Figure 3b and electronic supplementary figure S3."""
+    The same definition is used in table S4, Figure 3b and electronic supplementary figure S3."""
     kk = np.round(load).astype(int); x = np.arange(lo, int(round(N * frac)) + 1)
     cc = np.array([np.mean(kk >= v) for v in x])
     return float(-np.polyfit(np.log(x), np.log(cc), 1)[0])
@@ -141,7 +141,7 @@ def cmd_summary(a):
     out = {}
     def L_(pat):
         fs = sorted(glob.glob(f'{RES}/{pat}')); return {os.path.basename(f): pickle.load(open(f, 'rb')) for f in fs}
-    print('== Table 1 (shared substrate, N = 400)')
+    print('== Table S3 (shared substrate, N = 400)')
     ref = {}
     for name, r in L_('shared_*.pkl').items():
         c, always = contingent(np.array(r['S'])); D = np.array(r['D'])
@@ -163,7 +163,7 @@ def cmd_summary(a):
         aucs = {it: {q: float(np.nanmean([x[it][q] for x in r['A']])) for q in SIGNALS} for it in SNAPS}
         out[name] = dict(n=len(D), contingent=c, always=always, D_cv=float(D.std() / D.mean()), auc=aucs)
         print(f'  {name}: always={always} contingent={c:.2f} CV={D.std()/D.mean():.3f} AUC0={aucs[0]} AUC200={aucs[200]}')
-    print('== Table 2 (independent substrates, N = 800)')
+    print('== Table S4 (independent substrates, N = 800)')
     for name, r in L_('indep_*_ind.pkl').items():
         N = int(name.split('_N')[1].split('_')[0]); g = [load_exponent(v['load'], N) for v in r.values()]; h = [v['hack'] for v in r.values()]
         out[name] = dict(n=len(g), gamma=[float(np.mean(g)), float(np.std(g))], hack=[float(np.mean(h)), float(np.std(h))])

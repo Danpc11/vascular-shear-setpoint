@@ -95,7 +95,7 @@ def resid(v, X):
     b, *_ = np.linalg.lstsq(X1[m], v[m], rcond=None); r = np.full(len(v), np.nan); r[m] = v[m] - X1[m] @ b; return r
 
 def cmd_metrics(a):
-    """Left-right Spearman correlations of the six network statistics of table 4: raw, adjusted for image
+    """Left-right Spearman correlations of the six network statistics of table 1: raw, adjusted for image
     quality (contrast, segmentation noise) and fully adjusted (also axial length, age, disc radius)."""
     db, ok = load(a.eyes)
     for e in ('OD', 'OS'):

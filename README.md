@@ -13,7 +13,7 @@ the rat mesenteric network. All code is in `src/`.
 | `run_experiment.py`, `run_campaign.py`, `collect.py`, `make_figures.py` | Optimal trees, remodeling from dense and random starts, staged growth, fluctuating demand |
 | `run_checks.py` | Verification suite (C1–C14) |
 | `replicas.py` | Model core (shared by all scripts) and window tree statistics |
-| `ensembles.py` | Replica ensembles behind Tables 1–2 and Figures 2–3, with deterministic seeds |
+| `ensembles.py` | Replica ensembles behind Figures 2–3 and electronic supplementary tables S3–S4, with deterministic seeds |
 | `figures_procb.py` | Figures 1–4 of the manuscript from the outputs of the scripts above |
 | `retina_segment.py` | Per-eye vessel database from fundus images, expert disc contours or external vessel masks |
 | `retina_bilateral.py` | Identity overlap, network statistics and disc-rooted trees, left vs right eye |
@@ -129,7 +129,7 @@ python3 src/retina_segment.py --images data/ImagesWithContours --contours data/C
         --clinical-od data/patient_data_od.xlsx --clinical-os data/patient_data_os.xlsx \
         --out results/eyes.pkl
 python3 src/retina_bilateral.py overlap --eyes results/eyes.pkl --out results/overlap.pkl
-python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl --out results/table4.json   # table 4, six statistics
+python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl --out results/table1.json   # table 1, six statistics
 python3 src/retina_bilateral.py trees   --eyes results/eyes.pkl --gap 0.15 --model-json results/model_window.json
 ```
 
@@ -190,7 +190,7 @@ python3 src/replicas.py window --trees results/W_dense_b0.75.pkl results/W_stage
 python3 src/retina_segment.py --images data/ImagesWithContours --contours data/Contours \
         --clinical-od data/patient_data_od.xlsx --clinical-os data/patient_data_os.xlsx --out results/eyes.pkl
 python3 src/retina_bilateral.py overlap --eyes results/eyes.pkl --out results/overlap.pkl
-python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl --out results/table4.json   # table 4, six statistics
+python3 src/retina_bilateral.py metrics --eyes results/eyes.pkl --out results/table1.json   # table 1, six statistics
 python3 src/retina_bilateral.py ceiling --eyes results/eyes.pkl --images data/ImagesWithContours
 for s in 11 12 13; do python3 src/retina_bilateral.py sensitivity --eyes results/eyes.pkl --seed $s --out results/sens_seed$s.pkl; done
 python3 src/retina_bilateral.py ceiling --eyes results/eyes.pkl --images data/ImagesWithContours --n 20 --out results/ceiling20.json
