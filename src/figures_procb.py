@@ -289,9 +289,9 @@ def figure_s2(out):
     rob = json.load(open(f'{R}/robustness.json')); c = json.load(open(f'{R}/ceiling20.json'))['values']
     fig = plt.figure(figsize=(5.0, 2.2)); gs = fig.add_gridspec(1, 2, left=0.11, right=0.985, top=0.86, bottom=0.2, wspace=0.55)
     ax = fig.add_subplot(gs[0]); a_ax = ax
-    ax.hist(c, bins=np.linspace(0.5, 1, 21), color='0.6', lw=0); ax.axvline(np.mean(c), color='k', ls='--', lw=0.8)
+    ax.hist(c, bins=np.linspace(0.2, 1, 33), color='0.6', lw=0); ax.axvline(np.mean(c), color='k', ls='--', lw=0.8)
     ax.text(np.mean(c) - 0.01, ax.get_ylim()[1] * 0.98, f"mean {rob['ceiling']['mean']:.2f}\n[{rob['ceiling']['lo']:.2f}, {rob['ceiling']['hi']:.2f}]", ha='right', va='top', fontsize=6.5)
-    ax.set_xlabel('overlap of re-imaged eye with original'); ax.set_ylabel('eyes'); ax.set_xlim(0.5, 1)
+    ax.set_xlabel('overlap of re-imaged eye with original'); ax.set_ylabel('eyes'); ax.set_xlim(0.2, 1); ax.set_xticks([0.2, 0.4, 0.6, 0.8, 1.0])
     ax = fig.add_subplot(gs[1]); b_ax = ax; nm = rob['normalized_identity']
     for k, cls in enumerate(('all', 'large', 'thin')):
         v = nm[cls]; ax.errorbar(k, v['mean'], [[v['mean'] - v['lo']], [v['hi'] - v['mean']]], fmt='o', color=CS, capsize=0, ms=3.5, lw=1)
