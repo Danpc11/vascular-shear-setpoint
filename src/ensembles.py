@@ -173,9 +173,11 @@ def cmd_summary(a):
         sh = list(load(f'{RES}/indep_{mode}_b0.75_N800_same.pkl', {}).values()); ind = list(load(f'{RES}/indep_{mode}_b0.75_N800_ind.pkl', {}).values())
         if len(sh) > 1 and len(ind) > 1:
             al = lambda k: k >= 1
-            o_sh = float(np.mean([overlap(x, y, al, 0.2 * s) for x, y in itertools.combinations(sh, 2)]))
-            o_in = float(np.mean([overlap(x, y, al, 0.2 * s) for x, y in list(itertools.combinations(ind, 2))[:20]]))
-            out[f'overlap_{mode}'] = dict(shared=o_sh, independent=o_in); print(f'  overlap {mode}: shared {o_sh:.3f} independent {o_in:.3f}')
+            p_sh = [overlap(x, y, al, 0.2 * s) for x, y in itertools.combinations(sh, 2)]
+            p_in = [overlap(x, y, al, 0.2 * s) for x, y in list(itertools.combinations(ind, 2))[:20]]
+            o_sh, o_in = float(np.mean(p_sh)), float(np.mean(p_in))
+            out[f'overlap_{mode}'] = dict(shared=o_sh, independent=o_in, shared_pairs=[float(v) for v in p_sh], independent_pairs=[float(v) for v in p_in])
+            print(f'  overlap {mode}: shared {o_sh:.3f} ({len(p_sh)} pairs) independent {o_in:.3f} ({len(p_in)} pairs)')
     json.dump(out, open(a.json, 'w'), indent=1); print('written', a.json)
 
 def cmd_scaling(a):
